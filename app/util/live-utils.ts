@@ -1,5 +1,6 @@
 import { TimelineFile } from "~/proto/ProfileFile_pb";
 import type { LiveSummary, MetricInstant } from "~/types/timeline";
+import {roundTo2} from "~/util/unit-utils";
 
 export function groupTimelineSamples(samples: TimelineFile[]): LiveSummary {
   const metrics = new Map<string, MetricInstant[]>();
@@ -33,11 +34,11 @@ export function groupTimelineSamples(samples: TimelineFile[]): LiveSummary {
       if (entry.type.includes("memory")) {
         metrics
           .get(entry.type)!
-          .push({ time: timeString, value: avg / 1073741824 });
+          .push({ time: timeString, value: roundTo2(avg / 1073741824) });
       } else if (entry.type.includes("cpu")) {
-        metrics.get(entry.type)!.push({ time: timeString, value: avg * 1000 });
+        metrics.get(entry.type)!.push({ time: timeString, value: roundTo2(avg * 1000) });
       } else {
-        metrics.get(entry.type)!.push({ time: timeString, value: avg });
+        metrics.get(entry.type)!.push({ time: timeString, value: roundTo2(avg) });
       }
     }
     for (const entry of sample.events) {
@@ -104,7 +105,7 @@ export function filterWorldAndRegionSamples(samples: TimelineFile[]) {
 
     for (const entry of sample.live) {
       const match = entry.type.match(
-        /^flare:(perf|count):(world|region)\[(.*?)\]:(mspt|tps|regions)$/,
+        /^flare:(perf|count):(world|region)\[(.*?)]:(mspt|tps|regions)$/,
       );
       if (!match) {
         continue;
@@ -112,6 +113,9 @@ export function filterWorldAndRegionSamples(samples: TimelineFile[]) {
 
       const [, mode, scope, identifier, metric] = match;
       const avg = entry.data.reduce((a, b) => a + b, 0) / entry.data.length;
+      if (!Number.isFinite(avg)) {
+        continue;
+      }
 
       if (mode === "perf") {
         if (scope === "world" && metric === "mspt") {
