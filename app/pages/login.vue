@@ -59,7 +59,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     toast.add({
       title: "Error",
       description: failureMessages[reason],
-      icon: "uil:times-circle",
+      icon: "i-lucide-circle-x",
       color: "error",
     });
   } finally {
@@ -69,7 +69,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center h-[80vh]">
+  <div class="flex flex-col items-center justify-center min-h-[80dvh] px-4 py-8">
     <UPageCard class="w-full max-w-md">
       <UAuthForm
         :schema="schema"

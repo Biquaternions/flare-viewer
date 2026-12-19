@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { useProfilerScreenStore } from "~/store/profiler-screen-store";
 import { useProfilerStatusStore } from "~/store/status-store";
 import type { NavigationMenuItem } from "#ui/components/NavigationMenu.vue";
 
 const route = useRoute();
-const screenStore = useProfilerScreenStore();
+const { tab, tabLocation } = useProfileTab();
 const statusStore = useProfilerStatusStore();
 
 const onDocs = computed(() => isDocsPath(route.path));
@@ -13,43 +12,30 @@ const docsNavigation = useCachedDocsNavigation();
 
 // The profile tabs belong to a loaded profile, not to the docs pages.
 const showProfileTabs = computed(
-  () => statusStore.status === "ready" && !onDocs.value,
+  () => route.name === "id" && statusStore.status === "ready",
 );
 
-const items = computed<NavigationMenuItem[]>(() => [
-  {
-    label: "Profiler",
-    onSelect() {
-      screenStore.setScreen("profiler");
+// The hamburger only exists when the slideover has content to show.
+const hasMenu = computed(() => showProfileTabs.value || onDocs.value);
+
+// The mobile menu closes itself on navigation
+const menuOpen = ref(false);
+
+const items = computed<NavigationMenuItem[]>(() =>
+  profileTabs.map(({ value, label }) => ({
+    label,
+    to: tabLocation(value),
+    replace: true,
+    active: tab.value === value,
+    onSelect: () => {
+      menuOpen.value = false;
     },
-    active: screenStore.screen === "profiler",
-  },
-  {
-    label: "Configurations",
-    onSelect() {
-      screenStore.setScreen("config");
-    },
-    active: screenStore.screen === "config",
-  },
-  {
-    label: "Statistics",
-    onSelect() {
-      screenStore.setScreen("server");
-    },
-    active: screenStore.screen === "server",
-  },
-  {
-    label: "System",
-    onSelect() {
-      screenStore.setScreen("system");
-    },
-    active: screenStore.screen === "system",
-  },
-]);
+  })),
+);
 </script>
 
 <template>
-  <UHeader mode="slideover">
+  <UHeader v-model:open="menuOpen" mode="slideover" :toggle="hasMenu">
     <template #title>
       <div class="flex flex-row items-center gap-4">
         <UColorModeImage
@@ -71,15 +57,17 @@ const items = computed<NavigationMenuItem[]>(() => [
     <template #right>
       <UContentSearchButton v-if="onDocs" class="lg:hidden" />
       <UButton
-        label="Docs"
         icon="i-lucide-book-open"
         to="/docs"
+        aria-label="Docs"
         color="neutral"
         variant="ghost"
         :active="onDocs"
         active-color="primary"
-        class="hidden sm:inline-flex"
-      />
+        :class="onDocs ? 'hidden sm:inline-flex' : undefined"
+      >
+        <span class="hidden sm:inline">Docs</span>
+      </UButton>
       <UColorModeSwitch />
     </template>
 
@@ -94,14 +82,6 @@ const items = computed<NavigationMenuItem[]>(() => [
         v-else-if="onDocs && docsNavigation?.length"
         highlight
         :navigation="docsNavigation"
-      />
-      <UButton
-        label="Docs"
-        icon="i-lucide-book-open"
-        to="/docs"
-        color="neutral"
-        variant="ghost"
-        class="sm:hidden mt-4 -mx-2.5"
       />
     </template>
   </UHeader>
